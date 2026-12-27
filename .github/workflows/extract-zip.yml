@@ -1,0 +1,82 @@
+name: Ekstrak ZIP ke root
+
+on:
+  # Otomatis jalan saat ada file .zip di root repo yang di-push ke main
+  push:
+    branches: [main]
+    paths: ['*.zip']
+  # Atau jalankan manual: tab Actions > Ekstrak ZIP ke root > Run workflow
+  workflow_dispatch:
+    inputs:
+      zip_file:
+        description: 'Nama file ZIP di root repo (kosongkan untuk semua ZIP)'
+        required: false
+        default: 'kirana-farming-life.zip'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: extract-zip
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Ekstrak ZIP ke root
+        env:
+          ZIP_INPUT: ${{ github.event.inputs.zip_file }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          # Tentukan ZIP yang diproses (hanya di root repo)
+          if [ -n "${ZIP_INPUT:-}" ]; then
+            case "$ZIP_INPUT" in */*|*..*) echo "Nama ZIP tidak valid: $ZIP_INPUT"; exit 1;; esac
+            [ -f "$ZIP_INPUT" ] || { echo "File $ZIP_INPUT tidak ditemukan di root."; exit 0; }
+            zips=("$ZIP_INPUT")
+          else
+            zips=(./*.zip)
+          fi
+          if [ ${#zips[@]} -eq 0 ]; then echo "Tidak ada file ZIP di root. Selesai."; exit 0; fi
+
+          for z in "${zips[@]}"; do
+            echo "== Memproses $z"
+            # Tolak path berbahaya (absolut atau berisi ..)
+            if unzip -Z1 "$z" | grep -E '(^/|(^|/)\.\.(/|$))'; then
+              echo "ZIP berisi path berbahaya. Dibatalkan."; exit 1
+            fi
+            tmp="$(mktemp -d)"
+            unzip -q "$z" -d "$tmp"
+            rm -rf "$tmp/__MACOSX"
+            src="$tmp"
+            # Jika isi ZIP hanya satu folder pembungkus, ratakan ke root
+            if [ "$(find "$tmp" -mindepth 1 -maxdepth 1 | wc -l)" -eq 1 ] && [ -d "$(find "$tmp" -mindepth 1 -maxdepth 1)" ]; then
+              src="$(find "$tmp" -mindepth 1 -maxdepth 1)"
+              echo "Meratakan folder pembungkus: $(basename "$src")"
+            fi
+            # Salin ke root; .git dan .github tidak pernah ditimpa
+            rm -rf "$src/.git" "$src/.github"
+            cp -a "$src"/. ./
+            git rm -q --cached "$z" 2>/dev/null || true
+            rm -f "$z"
+            rm -rf "$tmp"
+          done
+
+      - name: Commit dan push hasil ekstraksi
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Tidak ada perubahan."; exit 0; fi
+          git commit -m "Ekstrak ZIP ke root"
+          for i in 1 2 3; do
+            git push && exit 0
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          done
+          echo "Gagal push setelah 3 percobaan."; exit 1
