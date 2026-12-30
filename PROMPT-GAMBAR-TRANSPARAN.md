@@ -21,7 +21,7 @@ Negative prompt: `background, ground, shadow, text, watermark, frame, blurry, re
 2. Jalankan `python make_sprites_json.py` (membuat `assets/sprites.json`).
 3. Unggah ke GitHub Pages / salin ke `www` untuk APK. Aset terbaca saat game dibuka lewat http(s) (bukan file://).
 
-## 1. Karakter (12 file)  - kaki di tepi bawah, ukuran tampil ~96px
+## 1. Karakter (12 file) - SUDAH TERSEDIA: dibuat dari gambarmu, tidak perlu dibuat lagi  - kaki di tepi bawah, ukuran tampil ~96px
 Karakter perempuan: gadis kartun imut berhijab pink, topi jerami dengan bunga, kemeja kotak-kotak pink, overall denim biru (sesuai referensi KIRANA). Karakter laki-laki: anak laki-laki kartun, topi jerami, kemeja kotak hijau, overall denim biru.
 
 - `char_girl_idle.png`: the hijab girl character, full body, standing, smiling, thumbs up, same character as reference.

@@ -1,1 +1,14 @@
-{}
+{
+ "char_girl_water": 1,
+ "char_boy_harvest": 1,
+ "char_girl_walk1": 1,
+ "char_girl_harvest": 1,
+ "char_boy_walk2": 1,
+ "char_girl_idle": 1,
+ "char_boy_idle": 1,
+ "char_boy_walk1": 1,
+ "char_girl_walk2": 1,
+ "char_boy_plant": 1,
+ "char_girl_plant": 1,
+ "char_boy_water": 1
+}
